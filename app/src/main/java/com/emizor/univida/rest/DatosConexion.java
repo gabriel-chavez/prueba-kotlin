@@ -15,9 +15,9 @@ public class DatosConexion {
 //// SERVIDOR PRUEBAS 2
   // public static final String SERVIDORUNIVIDA = "https://ws8-pos-univida.univida.bo:8001";
 // SERVIDOR PRUEBAS 3
- //public static final String SERVIDORUNIVIDA = "https://ws8-pos-univida.univida.bo:7001";
+ public static final String SERVIDORUNIVIDA = "https://ws8-pos-univida.univida.bo:7001";
     //desarrollo
-    public static final String SERVIDORUNIVIDA = "https://app-desarrollo.univida.bo:8001";
+//    public static final String SERVIDORUNIVIDA = "https://app-desarrollo.univida.bo:8001";
 // SERVIDOR PRUEBAS 3 QA
  //  public static final String SERVIDORUNIVIDA = "https://ws7-pos-univida.univida.bo:7001";
     //SERVIDOR PRODUCCION
@@ -85,6 +85,8 @@ public class DatosConexion {
     public static final String URL_UNIVIDA_CONCILIACION_ELABORAR = "/coretecnicoconciliacion/con-rcc-elaborar";
     public static final String URL_UNIVIDA_CONCILIACION_LISTAR = "/coretecnicoconciliacion/con-rcc-listar";
     public static final String URL_UNIVIDA_CONCILIACION_REVERTIR = "/coretecnicoconciliacion/con-rcc-revertir";
+    public static final String URL_UNIVIDA_CONCILIACION_OBTENER = "/coretecnicoconciliacion/con-rcc-obtener";
+
     public static final String URL_UNIVIDA_COBRANZAS_RECIBO_EMITIR = "/coretecnicocobranzas/cob-recibo-emitir";
     public static final String URL_UNIVIDA_EMISION_REVERTIR = "/coretecnicoemision/emi-poliza-reversion";
     public static final String URL_UNIVIDA_EMISION_NOTIFICACION = "/coretecnicoemision/emi-poliza-efectivizar-notificacion";
