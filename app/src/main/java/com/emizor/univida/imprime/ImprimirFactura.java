@@ -695,12 +695,12 @@ public class ImprimirFactura {
 
     }
     public void prepararImpresionFacturaCompleto(User user, EfectivizarRespUnivida efectivizarRespUnivida) {
-        prepararImpresionFactura2022FontNormal(user, efectivizarRespUnivida);
+        prepararImpresionSoat56(efectivizarRespUnivida);
     }
     public void prepararImpresionFactura(User user, EfectivizarRespUnivida efectivizarRespUnivida) {
 
 //        if (efectivizarRespUnivida.getDatos().getSoatGestionFk() >= 2022) {
-        prepararImpresionFactura2022FontNormal(user, efectivizarRespUnivida);
+        prepararImpresionSoat56(efectivizarRespUnivida);
 //            return;
 //        }
 //        LogUtils.i(TAG, "PREPARAMOS FACTURA");
@@ -954,7 +954,31 @@ public class ImprimirFactura {
 
     }
     public void prepararImpresionFacturaSoatc(User user, EmiPolizaObtenerResponse efectivizarRespUnivida) {
+        prepararImpresionSoatc56(efectivizarRespUnivida);
+    }
 
+    /**
+     * Carga en el buffer de impresión la plantilla de 56 mm para SOAT.
+     */
+    protected void prepararImpresionSoat56(EfectivizarRespUnivida efectivizarRespUnivida) {
+        if (pImp != null) {
+            pImp.clear();
+        }
+
+        pImp = new Vector<>();
+        pImp.addAll(PlantillaImpresionSoat56.construirDocumentoSoat(context, efectivizarRespUnivida));
+    }
+
+    /**
+     * Carga en el buffer de impresión la plantilla de 56 mm para SOATC.
+     */
+    protected void prepararImpresionSoatc56(EmiPolizaObtenerResponse efectivizarRespUnivida) {
+        if (pImp != null) {
+            pImp.clear();
+        }
+
+        pImp = new Vector<>();
+        pImp.addAll(PlantillaImpresionSoat56.construirDocumentoSoatc(context, efectivizarRespUnivida));
     }
 
 //    public void prepararImpresionFactura2022(User user, EfectivizarRespUnivida efectivizarRespUnivida) {

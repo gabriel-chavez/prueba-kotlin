@@ -1,5 +1,6 @@
 package com.emizor.univida.fragmento;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
@@ -14,6 +15,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.DefaultRetryPolicy;
@@ -453,6 +455,7 @@ public class NuevaVentaFragment extends Fragment {
                             VolleySingleton.getInstance(getContext()).getRequestQueue().getCache().clear();
 
                             StringRequest stringRequest = new StringRequest(Request.Method.POST, DatosConexion.SERVIDORUNIVIDA + DatosConexion.URL_UNIVIDA_VENTAS_VALIDARVENDIBLE_OBTENER_DATOS_INTER, new Response.Listener<String>() {
+                                @SuppressLint("ClickableViewAccessibility")
                                 @Override
                                 public void onResponse(String response) {
 
@@ -489,6 +492,18 @@ public class NuevaVentaFragment extends Fragment {
                                                 posicionDepartamento = ((ArrayAdapter<Departamento>) spPlazaCirculacion.getAdapter()).getPosition(new Departamento(validarVendibleInterRespUnivida.getDatos().getSoatDepartamentoPcFk()));
                                                 posicionTipoUso = ((ArrayAdapter<UsoVehiculo>) spTipoUso.getAdapter()).getPosition(new UsoVehiculo(validarVendibleInterRespUnivida.getDatos().getSoatVehiculoUsoFk()));
                                                 posicionTipoVehiculo = ((ArrayAdapter<TipoVehiculo>) spTipoVehiculo.getAdapter()).getPosition(new TipoVehiculo(validarVendibleInterRespUnivida.getDatos().getSoatVehiculoTipoFk()));
+
+
+                                                spTipoVehiculo.setOnTouchListener((v, event) -> {
+                                                    if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                                                        Toast.makeText(
+                                                                getContext(),
+                                                                "Para cambiar el tipo de vehículo, acuda a una oficina de UNIVIDA S.A.",
+                                                                Toast.LENGTH_LONG
+                                                        ).show();
+                                                    }
+                                                    return true;
+                                                });
 
                                             } else {
 

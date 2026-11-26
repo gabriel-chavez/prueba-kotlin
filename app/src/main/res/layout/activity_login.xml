@@ -50,7 +50,7 @@
         android:id="@+id/login_form"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@+id/btnLoguear"
+        android:layout_above="@+id/tvVersionApp"
         android:layout_alignParentStart="true"
         android:layout_alignParentTop="true"
 
@@ -72,10 +72,13 @@
 
                 <ImageView
                     android:id="@+id/ivLogo"
-                    android:layout_width="match_parent"
+                    android:layout_width="140dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="5dp"
-                    android:src="@drawable/unividalogo" />
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="14dp"
+                    android:adjustViewBounds="true"
+                    android:src="@drawable/logo_app_univida" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -143,6 +146,18 @@
         </ScrollView>
 
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvVersionApp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@+id/btnLoguear"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:layout_marginBottom="4dp"
+        android:text="Versión x.x.x"
+        android:textColor="@color/bootstrap_gray"
+        android:textStyle="bold" />
 
     <com.beardedhen.androidbootstrap.BootstrapButton
         android:id="@+id/btnLoguear"

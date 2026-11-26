@@ -89,7 +89,7 @@ public class ImpresionManagerSoatc {
     }
 
     private void configurarEstadoImpresion() {
-        this.cantDocsImprimir = 2;
+        this.cantDocsImprimir = 1;
         this.contadorImprimir = 0;
         this.fechaImpresion = Calendar.getInstance().getTime();
         this.errorImp = false;

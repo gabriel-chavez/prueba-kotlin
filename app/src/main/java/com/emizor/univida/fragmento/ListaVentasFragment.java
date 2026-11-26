@@ -686,7 +686,7 @@ Instantiate and pass a callback
                                     }
 
                                     mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_PROGRESS, Boolean.TRUE);
-                                    impColilla = true;
+                                    impColilla = false;
                                     getActivity().runOnUiThread(new Runnable() {
                                         @Override
                                         public void run() {
@@ -1000,23 +1000,12 @@ Instantiate and pass a callback
     @Override
     public void terminoDeImprimir() {
 
-        if (impColilla) {
-            imprimirFactura.procesarColillaVentaSoat(user, efectivizarRespUnivida, fechaImpresion);
-
-            DialogoEmizor dialogoEmizor = new DialogoEmizor();
-            dialogoEmizor.setTipoDialogo(6);
-            dialogoEmizor.setMensaje("Imprimir Colilla?");
-            dialogoEmizor.setCancelable(false);
-            dialogoEmizor.show(getActivity().getSupportFragmentManager(), null);
-        } else {
-
-            getActivity().runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_PROGRESS, Boolean.FALSE);
-                }
-            });
-        }
+        getActivity().runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_PROGRESS, Boolean.FALSE);
+            }
+        });
 
     }
 

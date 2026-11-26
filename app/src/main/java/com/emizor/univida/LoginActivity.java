@@ -123,12 +123,14 @@ public class LoginActivity extends RootActivity implements DialogoEmizor.Notific
         controladorSqlite2 = new ControladorSqlite2(this);
 
         String currentVersionName = "Sin Version Por acceso";
+        String versionVisible = "";
         try {
             // Datos locales
             LogUtils.d(TAG, "INFO APP");
             PackageInfo pckginfo = getPackageManager().getPackageInfo(getPackageName(), 0);
             //obtenemos la version actual de la aplicacion
             currentVersionName = "v" + pckginfo.versionName;
+            versionVisible = pckginfo.versionName;
 
 
         } catch (PackageManager.NameNotFoundException e) {
@@ -137,6 +139,11 @@ public class LoginActivity extends RootActivity implements DialogoEmizor.Notific
 
         // seteamos la version actual en la varaible VERSION(poublica y estatica).
         ConfigEmizor.VERSION = currentVersionName;
+
+        TextView tvVersionApp = findViewById(R.id.tvVersionApp);
+        if (tvVersionApp != null) {
+            tvVersionApp.setText("Versión " + (versionVisible.isEmpty() ? currentVersionName : versionVisible));
+        }
 
         // enlazamos la variable etUsuario de la interfaz con la variable etUsuario del codigo
         etUsuario = (BootstrapEditText) findViewById(R.id.etUsuario);

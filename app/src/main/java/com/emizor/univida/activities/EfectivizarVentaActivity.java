@@ -1,5 +1,7 @@
 package com.emizor.univida.activities;
 
+import static java.security.AccessController.getContext;
+
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -343,6 +345,40 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
             ((EditText) findViewById(R.id.etPropDireccionEfectivizar)).setText(efectivizarFacturaUnivida.getPropDireccion());
             ((EditText) findViewById(R.id.etPropCiEfectivizar)).setText(efectivizarFacturaUnivida.getPropCi());
             ((EditText) findViewById(R.id.etPropTelefonoEfectivizar)).setText(efectivizarFacturaUnivida.getPropTelefono());
+
+            Long roseta = efectivizarFacturaUnivida.getRosetaNumero();
+            boolean esVehiculoNuevo = (roseta == null || roseta == 0L);
+
+            // Si NO es nuevo (es renovación)
+            if (!esVehiculoNuevo) {
+                EditText[] camposBloqueados = {
+                        findViewById(R.id.etVehiculoAnioEfectivizar),
+                        findViewById(R.id.etVehiculoNroMotorEfectivizar),
+                        findViewById(R.id.etVehiculoModeloEfectivizar),
+                        findViewById(R.id.etVehiculoMarcaEfectivizar),
+                        findViewById(R.id.etVehiculoColorEfectivizar),
+                        findViewById(R.id.etVehiculoNroChasisEfectivizar),
+                        findViewById(R.id.etVehiculoCilindradaEfectivizar),
+                        findViewById(R.id.etVehiculoCapacidadCargaEfectivizar)
+                };
+
+                for (EditText et : camposBloqueados) {
+                    et.setFocusable(false);
+                    et.setFocusableInTouchMode(false);
+                    et.setClickable(true);
+                    et.setCursorVisible(false);
+                    et.setOnTouchListener((v, event) -> {
+                        if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                            Toast.makeText(
+                                    EfectivizarVentaActivity.this,
+                                    "Para modificar los datos del vehículo, acuda a una oficina de UNIVIDA S.A.",
+                                    Toast.LENGTH_LONG
+                            ).show();
+                        }
+                        return true;
+                    });
+                }
+            }
         }
 
         TextView tvPrima = findViewById(R.id.tvMontoPrimaEfectivizar);
@@ -427,7 +463,16 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
         parametrosJson3 = null;
         verificarTiempoLocacion();
     }
+    private boolean hayDatosVehiculo() {
+        if (efectivizarFacturaUnivida == null) return false;
 
+        return !TextUtils.isEmpty(efectivizarFacturaUnivida.getVehiculoMotor())
+                || !TextUtils.isEmpty(efectivizarFacturaUnivida.getVehiculoMarca())
+                || !TextUtils.isEmpty(efectivizarFacturaUnivida.getVehiculoModelo())
+                || !TextUtils.isEmpty(efectivizarFacturaUnivida.getVehiculoColor())
+                || !TextUtils.isEmpty(efectivizarFacturaUnivida.getVehiculoChasis())
+                || (efectivizarFacturaUnivida.getVehiculoAnio() != null && efectivizarFacturaUnivida.getVehiculoAnio() > 0);
+    }
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         verificarTiempo(3);
@@ -793,7 +838,7 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
             mostrarTexto(efectivizarRespUnivida.getMensaje());
             if (efectivizarRespUnivida.getExito()) {
 
-                cantDocsImprimir = 2;
+                cantDocsImprimir = 1;
                 contadorImprimir = 0;
 
                 //imprimimos
@@ -1030,19 +1075,6 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
             }
         }
 
-        if (tipodialogo == 7) {
-            if (accion == ACCION_ACEPTAR) {
-                mostrarTexto("IMPRIMIR COLILLA");
-                //imprimirFactura.procesarColillaVentaSoat(user, efectivizarRespUnivida, fechaImpresion);
-
-                contadorImprimir = 0;
-
-                cantDocsImprimir = 1;
-                iniciarImprimir();
-            }
-        }
-
-
     }
 
 //    public class MiContadorCoordenadaTimer extends CountDownTimer {
@@ -1169,33 +1201,11 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (contadorImprimir < cantDocsImprimir) {
-                    mostrarTexto("... TERMINO DE IMPRIMIR FACTURA Y COMPROBANTE");
-                    cantDocsImprimir = 1;
-                    preguntarAbrir();
-                } else {
-                    setResult(RESULT_OK);
-                    EfectivizarVentaActivity.this.finish();
-                }
+                mostrarTexto("... TERMINO DE IMPRIMIR FACTURA Y COMPROBANTE");
+                setResult(RESULT_OK);
+                EfectivizarVentaActivity.this.finish();
             }
         });
-
-    }
-
-    private void preguntarAbrir() {
-        try {
-
-            imprimirFactura.procesarColillaVentaSoat(user, efectivizarRespUnivida, fechaImpresion);
-
-            DialogoEmizor dialogoEmizor = new DialogoEmizor();
-            dialogoEmizor.setTipoDialogo(7);
-            dialogoEmizor.setMensaje("Imprimir Colilla?");
-            dialogoEmizor.setCancelable(false);
-            dialogoEmizor.show(getSupportFragmentManager(), null);
-
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
 
     }
 
