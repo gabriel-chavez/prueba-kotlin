@@ -40,11 +40,10 @@ public class ImprimirFacturaBluetooth extends ImprimirFactura {
             for (Object objeto : pImp) {
                 if (objeto instanceof Bitmap) {
                     impresora.imprimirBitmap((Bitmap) objeto);
-                    impresora.avanzar(1);
                     imagenes++;
 
-                    // Deja respirar al buffer entre secciones.
-                    Thread.sleep(200);
+                    // Sin avance ni pausa extra entre bloques: el envío ya va
+                    // regulado por banda y un avance insertaría líneas en blanco.
                 }
             }
 

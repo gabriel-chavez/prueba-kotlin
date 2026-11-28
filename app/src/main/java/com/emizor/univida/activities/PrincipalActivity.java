@@ -36,6 +36,8 @@ import com.emizor.univida.fragmento.SoatcRccListarFragment;
 import com.emizor.univida.fragmento.SoatcRccNuevoFragment;
 import com.emizor.univida.fragmento.TurnoControlFragment;
 import com.emizor.univida.dialogo.DialogoEmizor;
+import com.emizor.univida.imprime.ConfiguracionImpresora;
+import com.emizor.univida.imprime.ImpresoraIntegrada;
 import com.emizor.univida.fragmento.CambiarClaveFragment;
 import com.emizor.univida.fragmento.HistorialQrGeneradosFragment;
 import com.emizor.univida.fragmento.ListaRcvFragment;
@@ -166,6 +168,7 @@ public class PrincipalActivity extends RootActivity implements NavigationView.On
         int vistaActiva = 0;
         verificarTiempoLocacion();
         cambiarFragmento(new NuevaVentaFragment());
+        solicitarConfiguracionImpresoraSiHaceFalta();
 //        // Iniciar el primer fragment
 //        if (savedInstanceState == null) {
 //            getSupportFragmentManager()
@@ -173,6 +176,29 @@ public class PrincipalActivity extends RootActivity implements NavigationView.On
 //                    .replace(R.id.contenedor_vistas, new SoatcAseguradoBuscarFragment())
 //                    .commit();
 //        }
+    }
+
+    private void solicitarConfiguracionImpresoraSiHaceFalta() {
+        if (ConfiguracionImpresora.esBluetooth(this)) {
+            return;
+        }
+
+        if (ImpresoraIntegrada.disponible(this)) {
+            return;
+        }
+
+        new android.support.v7.app.AlertDialog.Builder(this)
+                .setTitle("Configurar impresora")
+                .setMessage("Este dispositivo no tiene impresora integrada. Configure una impresora portátil Bluetooth antes de imprimir.")
+                .setPositiveButton("Configurar", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        startActivity(new Intent(PrincipalActivity.this, ConfiguracionImpresoraActivity.class));
+                    }
+                })
+                .setNegativeButton("Ahora no", null)
+                .setCancelable(true)
+                .show();
     }
 
     private void verificarTiempo() {

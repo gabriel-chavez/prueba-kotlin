@@ -783,7 +783,7 @@ public class ItemSoatcVentaListarAdapter extends BaseAdapter implements Imprimir
                     } catch (ImpresoraErrorException e) {
                         e.printStackTrace();
                         // errorImp = true;
-                        mostrarMensajeImpresora("Error en la impresora.");
+                        mostrarMensajeImpresora(e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                         //contadorImprimir = cantDocsImprimir;
                     } catch (NoHayPapelException e) {
                         e.printStackTrace();

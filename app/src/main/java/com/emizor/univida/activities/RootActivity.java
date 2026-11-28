@@ -47,6 +47,7 @@ public class RootActivity extends AppCompatActivity {
     }
 
     protected LocationManager locationManager;
+    private AlertDialog alertaUbicacion;
     private double longitudeGPS, latitudeGPS;
     private double longitudeNetwork, latitudeNetwork;
     private double longitudeBest, latitudeBest;
@@ -58,16 +59,10 @@ public class RootActivity extends AppCompatActivity {
 
 //        contador = 0;
 
-        if (ActivityCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED) {
-            LogUtils.i(TAG, "verificarPermisoLocacion :: init 00");
-            // You can use the API that requires the permission.
-            locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        }
-
+        // El servicio se obtiene siempre; el permiso se valida donde se usa.
+        // Antes solo se inicializaba si los permisos ya estaban concedidos, y en
+        // el primer ingreso quedaba nulo mostrando "Habilitar GPS" por error.
+        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
     }
 
     @Override
@@ -88,6 +83,7 @@ public class RootActivity extends AppCompatActivity {
 //                        contador = 0;
 //                    }
                 } else {
+                    locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
                     if(iniciarCapturaAutomatica) {
                         toggleGPSUpdates("init");
                         toggleNetworkUpdates("init");
@@ -147,32 +143,57 @@ public class RootActivity extends AppCompatActivity {
         if (ActivityCompat.checkSelfPermission(
                 this, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED){
-            if (!isLocationEnabled())
+
+            boolean habilitada = isLocationEnabled();
+            if (!habilitada) {
+                // Segunda lectura por si el proveedor aún no reporta el cambio.
+                habilitada = isLocationEnabled();
+            }
+
+            if (!habilitada) {
                 showAlert();
-            return isLocationEnabled();
+            }
+            return habilitada;
         } else {
             return false;
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        // Si el aviso quedó abierto y la ubicación ya está activa, se cierra solo.
+        if (alertaUbicacion != null && alertaUbicacion.isShowing() && isLocationEnabled()) {
+            alertaUbicacion.dismiss();
+        }
+    }
+
     private void showAlert() {
+        if (alertaUbicacion != null && alertaUbicacion.isShowing()) {
+            return;
+        }
+
         final AlertDialog.Builder dialog = new AlertDialog.Builder(this);
         dialog.setTitle("Habilitar GPS")
                 .setMessage("Su ubicación esta desactivada.\nPor favor active la ubicación del dispositivo.")
-                .setCancelable(false)
+                .setCancelable(true)
                 .setPositiveButton("Configuración de ubicación", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface paramDialogInterface, int paramInt) {
                         Intent myIntent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
                         startActivity(myIntent);
                     }
+                })
+                .setNegativeButton("Reintentar", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface paramDialogInterface, int paramInt) {
+                        checkLocation();
+                    }
                 });
-//                .setNegativeButton("Cancelar", new DialogInterface.OnClickListener() {
-//                    @Override
-//                    public void onClick(DialogInterface paramDialogInterface, int paramInt) {
-//                    }
-//                });
-        dialog.show();
+
+        alertaUbicacion = dialog.create();
+        alertaUbicacion.show();
     }
 
     private void showAlertPermisionSettings() {
@@ -199,15 +220,21 @@ public class RootActivity extends AppCompatActivity {
 
     private boolean isLocationEnabled() {
         LogUtils.i(TAG, "LocationListener :: isLocationEnabled :: INIT ");
-        if(locationManager == null){
+
+        // Se consulta el servicio en cada verificación para no depender de una
+        // instancia que pudo quedar nula en el primer arranque.
+        LocationManager manager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
             return false;
         }
-        LogUtils.i(TAG, "LocationListener :: isLocationEnabled :: INIT pased");
-        if(ActivityCompat.checkSelfPermission(
+
+        if (ActivityCompat.checkSelfPermission(
                 this, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED){
-            return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                    locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+                PackageManager.PERMISSION_GRANTED) {
+            boolean gps = manager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+            boolean red = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            LogUtils.i(TAG, "LocationListener :: isLocationEnabled :: gps = " + gps + " red = " + red);
+            return gps || red;
         } else {
             return false;
         }

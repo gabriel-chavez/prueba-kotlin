@@ -294,8 +294,9 @@ public class LoginActivity extends RootActivity implements DialogoEmizor.Notific
         // verificamos si tiene internet.
         if (Conexion.estaConectado(this)) {
             if (! AidlUtil.getInstance().isConnect()) {
-                // llamamos al metodo comenzarActualizar que verificara si existe una actualizacion de la aplicacion
-               // comenzarActualizar();
+                // En terminales con impresora integrada (AIDL) la actualización
+                // se gestiona aparte; en teléfonos/POS sin AIDL se verifica aquí.
+                comenzarActualizar();
             }
         } else {
             // mostramos un mensaje de que no tiene internet
@@ -814,10 +815,17 @@ public class LoginActivity extends RootActivity implements DialogoEmizor.Notific
             // Volvemos visible el contenedor principal
             mLoginFormView.setVisibility(View.VISIBLE);
             //Comprueba que halla nueva versión.
-            if(updater.isNewVersionAvailable()){
+            if (updater.getLastError() != null) {
+
+                if (! LoginActivity.this.isFinishing()) {
+                    ConfigEmizor.mostrarMensaje(LoginActivity.this, getLayoutInflater(), "fa_info_circle",
+                            " No se pudo verificar actualizaciones: " + updater.getLastError());
+                }
+
+            } else if(updater.isNewVersionAvailable()){
 
                 //Crea mensaje con datos de versión.
-                String msj = "Nueva versión: " + updater.isNewVersionAvailable();
+                String msj = "Nueva versión: " + updater.getLatestVersionName();
                 msj += "\n   Versión actual: " + updater.getCurrentVersionName() + "(" + updater.getCurrentVersionCode() + ")";
                 msj += "\n   Versión nueva: " + updater.getLatestVersionName() + "(" + updater.getLatestVersionCode() +")";
                 msj += "\n¿Desea actualizar?";

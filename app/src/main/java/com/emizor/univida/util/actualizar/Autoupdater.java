@@ -7,9 +7,12 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.Settings;
 import android.support.v4.content.FileProvider;
 import android.support.v7.app.AppCompatActivity;
+import android.text.TextUtils;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.emizor.univida.BuildConfig;
 import com.emizor.univida.rest.DatosConexion;
@@ -77,6 +80,9 @@ public class Autoupdater{
      */
     private String downloadURL;
 
+    private boolean dataLoaded = false;
+    private String lastError;
+
     /**
      * Constructor unico.
      * @param context Contexto sobre el cual se ejecutara el Instalador.
@@ -94,6 +100,9 @@ public class Autoupdater{
      *            la versión actual.
      */
     private void getData() {
+        dataLoaded = false;
+        lastError = null;
+
         try{
             // Datos locales
             Log.d("AutoUpdater", "GetData");
@@ -108,13 +117,20 @@ public class Autoupdater{
             latestVersionCode = json.getInt("versionCode");
             latestVersionName = json.getString("versionName");
             downloadURL = json.getString("downloadURL");
+            dataLoaded = true;
             Log.d("AutoUpdate", "Datos obtenidos con éxito");
         }catch(JSONException e){
+            lastError = "Respuesta inválida del servidor de actualizaciones.";
             Log.e("AutoUpdate", "Ha habido un error con el JSON", e);
         }catch(PackageManager.NameNotFoundException e){
+            lastError = "No se pudo leer la versión instalada.";
             Log.e("AutoUpdate", "Ha habido un error con el packete :S", e);
         }catch(IOException e){
+            lastError = "No se pudo conectar con el servidor de actualizaciones.";
             Log.e("AutoUpdate", "Ha habido un error con la descarga", e);
+        }catch(Exception e){
+            lastError = "Error al verificar actualizaciones.";
+            Log.e("AutoUpdate", "Error inesperado", e);
         }
     }
 
@@ -124,7 +140,11 @@ public class Autoupdater{
      * @return true si hay una versión más nueva disponible que la actual.
      */
     public boolean isNewVersionAvailable() {
-        return getLatestVersionCode() > getCurrentVersionCode();
+        return dataLoaded && getLatestVersionCode() > getCurrentVersionCode();
+    }
+
+    public String getLastError() {
+        return lastError;
     }
 
     /**
@@ -186,20 +206,23 @@ public class Autoupdater{
     private static String downloadHttp(URL url) throws IOException {
         // Codigo de coneccion, Irrelevante al tema.
         HttpURLConnection c = (HttpURLConnection)url.openConnection();
-        c.setRequestMethod("GET");
-        c.setConnectTimeout(5 * 1000);
-        c.setReadTimeout(5 * 1000);
-        c.setUseCaches(false);
-        //c.setDoOutput(true);
-        //c.setDoInput(true);
-        c.connect();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(c.getInputStream()));
-        StringBuilder stringBuilder = new StringBuilder();
-        String line;
-        while((line = reader.readLine()) != null){
-            stringBuilder.append(line + "\n");
+        try {
+            c.setRequestMethod("GET");
+            c.setConnectTimeout(5 * 1000);
+            c.setReadTimeout(5 * 1000);
+            c.setUseCaches(false);
+            c.connect();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(c.getInputStream()));
+            StringBuilder stringBuilder = new StringBuilder();
+            String line;
+            while((line = reader.readLine()) != null){
+                stringBuilder.append(line).append("\n");
+            }
+            reader.close();
+            return stringBuilder.toString();
+        } finally {
+            c.disconnect();
         }
-        return stringBuilder.toString();
     }
 
     /**
@@ -226,12 +249,12 @@ public class Autoupdater{
      *                         Ultimo en ejecutar.
      */
     public void installNewVersion(Runnable OnFinishRunnable){
-        if(isNewVersionAvailable()){
-           if(getDownloadURL() == "") return;
+        if(isNewVersionAvailable() && !TextUtils.isEmpty(getDownloadURL())){
             listener = OnFinishRunnable;
             String params[] = {getDownloadURL()};
             downloadInstaller.execute(params);
-
+        } else if (OnFinishRunnable != null) {
+            OnFinishRunnable.run();
         }
     }
 
@@ -267,57 +290,98 @@ public class Autoupdater{
             try {
                 URL url = new URL(strings[0]);
                 HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setRequestMethod("GET");
-                c.setDoOutput(false);
-                c.connect();
 
-                String PATH = Environment.getExternalStorageDirectory() + "/Download/";
-                File file = new File(PATH);
-                file.mkdirs();
-                File outputFile = new File(file, "unividaA920V" + latestVersionName + ".apk");
-                FileOutputStream fos = new FileOutputStream(outputFile);
+                try {
+                    c.setRequestMethod("GET");
+                    c.setConnectTimeout(10 * 1000);
+                    c.setReadTimeout(20 * 1000);
+                    c.setDoOutput(false);
+                    c.connect();
 
-                InputStream is = c.getInputStream();
+                    File directorio = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (directorio == null) {
+                        directorio = context.getCacheDir();
+                    }
+                    directorio.mkdirs();
 
-                byte[] buffer = new byte[1024];
-                int len1 = 0;
-                while ((len1 = is.read(buffer)) != -1) {
-                    fos.write(buffer, 0, len1);
-                }
-                fos.close();
-                is.close();//till here, it works fine - .apk is download to my sdcard in download file
+                    File outputFile = new File(directorio, "unividaA920V" + latestVersionName + ".apk");
 
-                if (! ((AppCompatActivity)context).isFinishing()) {
+                    InputStream is = c.getInputStream();
+                    FileOutputStream fos = new FileOutputStream(outputFile);
+
+                    try {
+                        byte[] buffer = new byte[8192];
+                        int len;
+                        while ((len = is.read(buffer)) != -1) {
+                            fos.write(buffer, 0, len);
+                        }
+                        fos.flush();
+                    } finally {
+                        try { fos.close(); } catch (IOException ignored) {}
+                        try { is.close(); } catch (IOException ignored) {}
+                    }
 
                     Uri uri;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        uri = FileProvider.getUriForFile(context,
+                                BuildConfig.APPLICATION_ID + ".provider",
+                                outputFile);
+                    } else {
+                        uri = Uri.fromFile(outputFile);
+                    }
 
                     Intent intent = new Intent(Intent.ACTION_VIEW);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".provider", new File(Environment.getExternalStorageDirectory() + "/Download/" + "unividaA920V" + latestVersionName + ".apk"));
-
-                    }else {
-                        uri = Uri.fromFile(new File(Environment.getExternalStorageDirectory() + "/Download/" + "unividaA920V" + latestVersionName + ".apk"));
-                    }
                     intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
                     intent.setDataAndType(uri, "application/vnd.android.package-archive");
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); //dont forget add this line
-                    context.startActivity(intent);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
+                    return intent;
+
+                } finally {
+                    c.disconnect();
                 }
 
-            } catch (IOException e) {
-
-                Log.e("Update error!", e.getMessage());
+            } catch (Exception e) {
+                Log.e("Update error!", "No se pudo descargar el APK: " + e.getMessage(), e);
+                return null;
             }
-
-            return null;
         }
 
         @Override
         protected void onPostExecute(Intent intent) {
             super.onPostExecute(intent);
-            if(listener != null)listener.run();
+
+            if (intent != null) {
+                try {
+                    boolean permisoInstalacion = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                            || context.getPackageManager().canRequestPackageInstalls();
+
+                    if (!permisoInstalacion) {
+                        Intent settingsIntent = new Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + context.getPackageName()));
+                        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        context.startActivity(settingsIntent);
+                        Toast.makeText(context,
+                                "Permita instalar aplicaciones desde esta app y vuelva a buscar la actualización.",
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        context.startActivity(intent);
+                    }
+                } catch (Exception e) {
+                    Log.e("Update error!", "No se pudo abrir el instalador", e);
+                    Toast.makeText(context, "No se pudo abrir el instalador del APK.",
+                            Toast.LENGTH_LONG).show();
+                }
+            } else {
+                Toast.makeText(context, "No se pudo descargar la actualización.",
+                        Toast.LENGTH_LONG).show();
+            }
+
+            if (listener != null) {
+                listener.run();
+            }
             listener = null;
         }
     };

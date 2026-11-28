@@ -18,6 +18,8 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.support.v7.app.ActionBar;
 import android.support.v7.app.AppCompatActivity;
 import android.view.MenuItem;
@@ -26,7 +28,9 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,6 +38,7 @@ import android.widget.Toast;
 import com.emizor.univida.R;
 import com.emizor.univida.imprime.ConfiguracionImpresora;
 import com.emizor.univida.imprime.EscPosBluetooth;
+import com.emizor.univida.imprime.ImpresoraIntegrada;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +52,7 @@ import java.util.Set;
 public class ConfiguracionImpresoraActivity extends AppCompatActivity {
 
     private static final int SOLICITUD_PERMISO_BLUETOOTH = 41;
+    private static final int SOLICITUD_ACTIVAR_BLUETOOTH = 42;
     private static final String PERMISO_BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT";
     private static final String PERMISO_BLUETOOTH_SCAN = "android.permission.BLUETOOTH_SCAN";
 
@@ -57,6 +63,7 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
     private Button btnProbar;
     private Button btnBuscar;
     private CheckBox cbMostrarTodos;
+    private LinearLayout llConfiguracionExterna;
     private TextView tvEstado;
     private TextView tvImpresoraActiva;
 
@@ -67,6 +74,7 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
     private AlertDialog dialogoBusqueda;
 
     private boolean permisosPendientesBusqueda;
+    private boolean busquedaActiva;
     private String macPendienteEmparejar;
     private String macRecienEmparejada;
 
@@ -76,9 +84,17 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
             String accion = intent.getAction();
 
             if (BluetoothDevice.ACTION_FOUND.equals(accion)) {
+                if (!busquedaActiva) {
+                    return;
+                }
                 BluetoothDevice dispositivo = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
                 agregarDescubierto(dispositivo);
             } else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(accion)) {
+                if (!busquedaActiva) {
+                    return;
+                }
+                busquedaActiva = false;
+
                 if (descubiertos.isEmpty()) {
                     mostrarEstado("No se encontraron impresoras. Verifique que estén encendidas y en modo emparejamiento.");
                 } else {
@@ -115,6 +131,7 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
         btnProbar = findViewById(R.id.btnProbarImpresora);
         btnBuscar = findViewById(R.id.btnBuscarImpresora);
         cbMostrarTodos = findViewById(R.id.cbMostrarTodosDispositivos);
+        llConfiguracionExterna = findViewById(R.id.llConfiguracionExterna);
         tvEstado = findViewById(R.id.tvEstadoImpresora);
         tvImpresoraActiva = findViewById(R.id.tvImpresoraActiva);
         actualizarImpresoraActiva();
@@ -125,7 +142,9 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
         cbMostrarTodos.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                cargarDispositivosEmparejados();
+                if (rbImpresoraBluetooth.isChecked()) {
+                    cargarDispositivosEmparejados();
+                }
             }
         });
 
@@ -137,9 +156,29 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
         });
 
         boolean usarBluetooth = ConfiguracionImpresora.esBluetooth(this);
-        rbImpresoraPos.setChecked(!usarBluetooth);
-        rbImpresoraBluetooth.setChecked(usarBluetooth);
+        boolean tieneImpresoraIntegrada = ImpresoraIntegrada.disponible(this);
+
+        if (!tieneImpresoraIntegrada) {
+            rbImpresoraPos.setEnabled(false);
+            rbImpresoraPos.setText("Impresora del POS (no disponible en este dispositivo)");
+            rbImpresoraBluetooth.setChecked(true);
+            mostrarEstado("Este dispositivo no tiene impresora integrada. Configure una impresora portátil Bluetooth.");
+        } else {
+            rbImpresoraPos.setChecked(!usarBluetooth);
+            rbImpresoraBluetooth.setChecked(usarBluetooth);
+        }
+
         etOffset.setText(String.valueOf(ConfiguracionImpresora.getOffset(this)));
+
+        actualizarVisibilidadConfiguracionExterna();
+
+        RadioGroup grupoTipo = findViewById(R.id.rgTipoImpresora);
+        grupoTipo.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                actualizarVisibilidadConfiguracionExterna();
+            }
+        });
 
         btnProbar.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -166,8 +205,21 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
         } catch (Exception ex) {
             // Si el receptor ya estaba registrado, se ignora.
         }
+    }
 
-        cargarDispositivosEmparejados();
+    private void actualizarVisibilidadConfiguracionExterna() {
+        if (llConfiguracionExterna == null || rbImpresoraBluetooth == null) {
+            return;
+        }
+
+        boolean externa = rbImpresoraBluetooth.isChecked();
+        llConfiguracionExterna.setVisibility(externa ? View.VISIBLE : View.GONE);
+
+        if (externa) {
+            cargarDispositivosEmparejados();
+        } else {
+            detenerBusqueda();
+        }
     }
 
     @Override
@@ -186,7 +238,11 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        cargarDispositivosEmparejados();
+
+        if (rbImpresoraBluetooth != null && rbImpresoraBluetooth.isChecked()) {
+            cargarDispositivosEmparejados();
+        }
+
         actualizarImpresoraActiva();
     }
 
@@ -201,6 +257,8 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
                 nombre = ConfiguracionImpresora.getMac(this);
             }
             tvImpresoraActiva.setText("Impresora activa: Portátil Bluetooth (" + nombre + ")");
+        } else if (!ImpresoraIntegrada.disponible(this)) {
+            tvImpresoraActiva.setText("Impresora activa: sin configurar (este dispositivo no tiene impresora integrada)");
         } else {
             tvImpresoraActiva.setText("Impresora activa: POS");
         }
@@ -352,7 +410,7 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
             return;
         }
         if (!adaptador.isEnabled()) {
-            mostrarEstado("Active el Bluetooth para buscar impresoras.");
+            activarBluetooth(adaptador);
             return;
         }
 
@@ -394,14 +452,75 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
 
         try {
             if (!adaptador.startDiscovery()) {
+                busquedaActiva = false;
                 mostrarEstado("No se pudo iniciar la búsqueda de dispositivos.");
+            } else {
+                busquedaActiva = true;
             }
         } catch (SecurityException ex) {
+            busquedaActiva = false;
             mostrarEstado("No hay permiso para buscar dispositivos Bluetooth.");
         }
     }
 
+    private void activarBluetooth(BluetoothAdapter adaptador) {
+        mostrarEstado("Activando Bluetooth...");
+
+        boolean solicitudSilenciosa = false;
+
+        // En Android 13+ la activación directa ya no está permitida; se usa el diálogo del sistema.
+        if (Build.VERSION.SDK_INT < 33) {
+            try {
+                solicitudSilenciosa = adaptador.enable();
+            } catch (SecurityException ignored) {
+            }
+        }
+
+        if (!solicitudSilenciosa) {
+            solicitarActivarBluetoothUI();
+            return;
+        }
+
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (adaptador.isEnabled()) {
+                    cargarDispositivosEmparejados();
+                    iniciarBusquedaImpresoras();
+                } else {
+                    solicitarActivarBluetoothUI();
+                }
+            }
+        }, 1200);
+    }
+
+    private void solicitarActivarBluetoothUI() {
+        try {
+            Intent intent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+            startActivityForResult(intent, SOLICITUD_ACTIVAR_BLUETOOTH);
+            mostrarEstado("Confirme la activación del Bluetooth.");
+        } catch (Exception ex) {
+            mostrarEstado("Active el Bluetooth manualmente desde Ajustes de Android.");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == SOLICITUD_ACTIVAR_BLUETOOTH) {
+            if (resultCode == RESULT_OK) {
+                cargarDispositivosEmparejados();
+                iniciarBusquedaImpresoras();
+            } else {
+                mostrarEstado("El Bluetooth sigue desactivado. Actívelo para buscar impresoras.");
+            }
+        }
+    }
+
     private void detenerBusqueda() {
+        busquedaActiva = false;
+
         BluetoothAdapter adaptador = BluetoothAdapter.getDefaultAdapter();
         if (adaptador == null) {
             return;
@@ -539,6 +658,10 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
     }
 
     private void guardarConfiguracion() {
+        if (!ImpresoraIntegrada.disponible(this)) {
+            rbImpresoraBluetooth.setChecked(true);
+        }
+
         if (rbImpresoraPos.isChecked()) {
             ConfiguracionImpresora.usarImpresoraPos(this);
             Toast.makeText(this, "Se usará la impresora del POS.", Toast.LENGTH_LONG).show();
@@ -574,6 +697,13 @@ public class ConfiguracionImpresoraActivity extends AppCompatActivity {
 
         final int offset = leerOffset();
         final Bitmap prueba = crearPrueba(nombreDispositivo(dispositivo), dispositivo.getAddress(), offset);
+
+        // La búsqueda de dispositivos interfiere con la conexión y sus mensajes
+        // pueden sobrescribir el estado de la prueba.
+        detenerBusqueda();
+        if (dialogoBusqueda != null && dialogoBusqueda.isShowing()) {
+            dialogoBusqueda.dismiss();
+        }
 
         // Guardar la selección al probar evita que la prueba use la portátil
         // pero las ventas sigan saliendo por la impresora del POS.

@@ -702,7 +702,8 @@ Instantiate and pass a callback
                                                     } catch (ImpresoraErrorException e) {
                                                         e.printStackTrace();
                                                         if (mListener != null)
-                                                            mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE, "Error en la impresora.");
+                                                            mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE,
+                                                                    e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                                                     } catch (NoHayPapelException e) {
                                                         e.printStackTrace();
                                                         if (mListener != null)
@@ -977,7 +978,8 @@ Instantiate and pass a callback
                             } catch (ImpresoraErrorException e) {
                                 e.printStackTrace();
                                 if (mListener != null)
-                                    mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE, "Error en la impresora.");
+                                    mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE,
+                                            e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                             } catch (NoHayPapelException e) {
                                 e.printStackTrace();
                                 if (mListener != null)

@@ -24,8 +24,8 @@ public class EscPosBluetooth {
             UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
     private static final int FILAS_POR_BLOQUE = 64;
-    /** Pausa entre comandos raster: margen amplio para zonas densas (logo/QR) que frenan el cabezal. */
-    private static final int PAUSA_ENTRE_BANDAS_MS = 300;
+    /** Pausa entre comandos raster: 64 filas se consumen en ~133 ms a 60 mm/s. */
+    private static final int PAUSA_ENTRE_BANDAS_MS = 200;
     private static final int UMBRAL_NEGRO = 160;
 
     private final String mac;

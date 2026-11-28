@@ -92,6 +92,11 @@ public class ImprimirFactura {
             }
         }
 
+        // La opción "POS" solo es válida si el equipo tiene impresora integrada.
+        if (!ImpresoraIntegrada.disponible(context)) {
+            return new ImprimirFacturaSinConfigurar(context);
+        }
+
         ImprimirFactura imprimirFactura;
         if (AidlUtil.getInstance().isConnect()) {
             imprimirFactura = new ImprimirFacturaSunmi(context);

@@ -1169,7 +1169,7 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
                         } catch (ImpresoraErrorException e) {
                             e.printStackTrace();
                             errorImp = true;
-                            mostrarMensaje("Error en la impresora.");
+                            mostrarMensaje(e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                             contadorImprimir = cantDocsImprimir;
                         } catch (NoHayPapelException e) {
                             e.printStackTrace();
