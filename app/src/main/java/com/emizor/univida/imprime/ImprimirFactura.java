@@ -85,6 +85,13 @@ public class ImprimirFactura {
     }
 
     public static ImprimirFactura obtenerImpresora(Context context){
+        if (ConfiguracionImpresora.esBluetooth(context)) {
+            String mac = ConfiguracionImpresora.getMac(context);
+            if (mac != null && !mac.trim().isEmpty()) {
+                return new ImprimirFacturaBluetooth(context, mac, ConfiguracionImpresora.getOffset(context));
+            }
+        }
+
         ImprimirFactura imprimirFactura;
         if (AidlUtil.getInstance().isConnect()) {
             imprimirFactura = new ImprimirFacturaSunmi(context);

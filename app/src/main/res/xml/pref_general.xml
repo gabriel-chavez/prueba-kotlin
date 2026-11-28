@@ -1,5 +1,10 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <Preference
+        android:key="pref_impresora"
+        android:title="Impresora"
+        android:summary="Impresora del POS" />
+
     <SwitchPreference
         android:defaultValue="true"
         android:key="activar_gps"

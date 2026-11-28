@@ -42,6 +42,10 @@ public class ImpresionManagerSoatc {
     }
 
     private void inicializarImpresora() {
+        refrescarImpresora();
+    }
+
+    private void refrescarImpresora() {
         try {
             this.imprimirFactura = ImprimirFactura.obtenerImpresora(context);
             this.imprimirFactura.setAvisoListener(() -> {
@@ -64,6 +68,7 @@ public class ImpresionManagerSoatc {
 
         try {
             configurarEstadoImpresion();
+            refrescarImpresora();
             if (listener != null) listener.onImpresionIniciada();
             imprimirFactura.prepararImpresionFactura(user, respuesta);
             iniciarImpresion();
@@ -151,6 +156,7 @@ public class ImpresionManagerSoatc {
 
         try {
             configurarEstadoImpresion();
+            refrescarImpresora();
             if (listener != null) listener.onImpresionIniciada();
             imprimirFactura.prepararImpresionFacturaSoatc(user, respuesta);
             iniciarImpresion();

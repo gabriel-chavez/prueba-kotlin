@@ -846,6 +846,11 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
                 mostrarTexto("IMPRIMIR FACTURA Y COMPROBANTE ... ");
                 try {
 
+                    // Se reevalúa la configuración para aplicar cambios de impresora
+                    // realizados después de abrir esta pantalla.
+                    imprimirFactura = ImprimirFactura.obtenerImpresora(getApplicationContext());
+                    imprimirFactura.setAvisoListener(this);
+
                     imprimirFactura.prepararImpresionFactura(user, efectivizarRespUnivida);
 
                 } catch (Exception ex) {

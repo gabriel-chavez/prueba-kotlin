@@ -280,6 +280,11 @@ public class SoatcResumenFragment extends Fragment implements ImpresionManagerSo
             try {
                 ControladorSqlite2 controladorSqlite2 = new ControladorSqlite2(requireContext());
                 User user = controladorSqlite2.obtenerUsuario();
+
+                // Reevaluar la impresora configurada antes de preparar el documento.
+                imprimirFactura = ImprimirFactura.obtenerImpresora(requireContext());
+                imprimirFactura.setAvisoListener(this);
+
                 imprimirFactura.prepararImpresionFacturaSoatc(user, respuestaEfectivizacion);
 
             } catch (Exception ex) {

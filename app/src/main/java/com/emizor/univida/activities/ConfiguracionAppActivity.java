@@ -20,6 +20,7 @@ import android.text.TextUtils;
 import android.view.MenuItem;
 
 import com.emizor.univida.R;
+import com.emizor.univida.imprime.ConfiguracionImpresora;
 
 import java.util.List;
 
@@ -104,6 +105,18 @@ public class ConfiguracionAppActivity extends AppCompatPreferenceActivity {
 
         addPreferencesFromResource(R.xml.pref_general);
 
+        Preference preferenciaImpresora = findPreference("pref_impresora");
+        if (preferenciaImpresora != null) {
+            preferenciaImpresora.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    startActivity(new Intent(ConfiguracionAppActivity.this,
+                            ConfiguracionImpresoraActivity.class));
+                    return true;
+                }
+            });
+        }
+
         // Bind the summaries of EditText/List/Dialog/Ringtone preferences
         // to their values. When their values change, their summaries are
         // updated to reflect the new value, per the Android Design
@@ -120,6 +133,24 @@ public class ConfiguracionAppActivity extends AppCompatPreferenceActivity {
         if (actionBar != null) {
             // Show the Up button in the action bar.
             actionBar.setDisplayHomeAsUpEnabled(true);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        Preference preferenciaImpresora = findPreference("pref_impresora");
+        if (preferenciaImpresora != null) {
+            if (ConfiguracionImpresora.esBluetooth(this)) {
+                String nombre = ConfiguracionImpresora.getNombre(this);
+                if (nombre == null || nombre.trim().isEmpty()) {
+                    nombre = ConfiguracionImpresora.getMac(this);
+                }
+                preferenciaImpresora.setSummary("Portátil Bluetooth: " + nombre);
+            } else {
+                preferenciaImpresora.setSummary("Impresora del POS");
+            }
         }
     }
 

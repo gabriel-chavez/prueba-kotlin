@@ -227,6 +227,11 @@ public class ItemSoatcVentaListarAdapter extends BaseAdapter implements Imprimir
                         try {
                             ControladorSqlite2 controladorSqlite2 = new ControladorSqlite2(context);
                             User user = controladorSqlite2.obtenerUsuario();
+
+                            // Reevaluar la impresora configurada antes de preparar el documento.
+                            imprimirFactura = ImprimirFactura.obtenerImpresora(context);
+                            imprimirFactura.setAvisoListener(ItemSoatcVentaListarAdapter.this);
+
                             imprimirFactura.prepararImpresionFacturaSoatc(user, respuestaEfectivizacion);
 
                         } catch (Exception ex) {

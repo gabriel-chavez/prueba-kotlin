@@ -674,6 +674,10 @@ Instantiate and pass a callback
                                 if (efectivizarRespUnivida.getExito()) {
 
                                     try {
+                                        // Reevaluar la impresora configurada antes de preparar el documento.
+                                        imprimirFactura = ImprimirFactura.obtenerImpresora(getContext());
+                                        imprimirFactura.setAvisoListener(ListaVentasFragment.this);
+
                                         if(tipo==1)
                                             imprimirFactura.prepararImpresionFactura(user, efectivizarRespUnivida);
                                         if(tipo==2)

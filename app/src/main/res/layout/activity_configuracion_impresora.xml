@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Seleccione la impresora que se usará al confirmar una venta."
+            android:textColor="@color/colorTexto" />
+
+        <TextView
+            android:id="@+id/tvImpresoraActiva"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Impresora activa: POS"
+            android:textColor="@color/colorTexto"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgTipoImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <RadioButton
+                android:id="@+id/rbImpresoraPos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Impresora del POS (predeterminada)" />
+
+            <RadioButton
+                android:id="@+id/rbImpresoraBluetooth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Impresora portátil Bluetooth (ESC/POS)" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Impresoras emparejadas"
+            android:textColor="@color/colorTexto"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spDispositivosBluetooth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Si no aparece, use «Buscar y emparejar impresora» (PIN 0000)."
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnBuscarImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Buscar y emparejar impresora" />
+
+        <CheckBox
+            android:id="@+id/cbMostrarTodosDispositivos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mostrar todos los dispositivos Bluetooth"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Desplazamiento horizontal (puntos)"
+            android:textColor="@color/colorTexto"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etOffsetImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="0123456789"
+            android:inputType="number"
+            android:maxLength="3"
+            android:text="0" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ajuste entre 0 y 192 (múltiplos de 8) si la tirilla no queda alineada con el papel de 56 mm."
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnProbarImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Imprimir prueba" />
+
+        <Button
+            android:id="@+id/btnGuardarImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Guardar" />
+
+        <TextView
+            android:id="@+id/tvEstadoImpresora"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/colorTexto" />
+
+    </LinearLayout>
+</ScrollView>
