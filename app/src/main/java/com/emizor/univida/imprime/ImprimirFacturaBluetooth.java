@@ -33,9 +33,7 @@ public class ImprimirFacturaBluetooth extends ImprimirFactura {
         int imagenes = 0;
 
         try {
-            impresora.conectar();
-            impresora.despertar();
-            impresora.inicializar();
+            conectarYPreparar(impresora);
 
             for (Object objeto : pImp) {
                 if (objeto instanceof Bitmap) {
@@ -49,7 +47,7 @@ public class ImprimirFacturaBluetooth extends ImprimirFactura {
 
             if (imagenes == 0) {
                 throw new ImpresoraErrorException(
-                        "La impresora portátil solo admite los documentos SOAT y SOATC.");
+                        "No hay contenido imprimible para la impresora portátil.");
             }
 
             impresora.avanzar(3);
@@ -68,6 +66,31 @@ public class ImprimirFacturaBluetooth extends ImprimirFactura {
 
         if (avisoListener != null) {
             avisoListener.terminoDeImprimir();
+        }
+    }
+
+    /**
+     * Conecta y prepara la impresora. Si el primer envío falla (algunos equipos
+     * Android cierran el enlace recién establecido), reintenta una vez antes de
+     * empezar a enviar el documento.
+     */
+    private void conectarYPreparar(EscPosBluetooth impresora) throws IOException {
+        try {
+            impresora.conectar();
+            impresora.despertar();
+            impresora.inicializar();
+        } catch (IOException ex) {
+            impresora.cerrar();
+            Log.w(TAG, "Reintentando conexión Bluetooth", ex);
+            try {
+                Thread.sleep(600);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Impresión interrumpida.", ie);
+            }
+            impresora.conectar();
+            impresora.despertar();
+            impresora.inicializar();
         }
     }
 }

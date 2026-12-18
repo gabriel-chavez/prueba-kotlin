@@ -3,6 +3,8 @@ package com.emizor.univida.adapter;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.support.v4.content.ContextCompat;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -156,6 +158,8 @@ public class ItemSoatcRccListarAdapter extends BaseAdapter {
                 Toast.makeText(context, "Error: Usuario no autenticado.", Toast.LENGTH_SHORT).show();
                 return;
             }
+            // Releer la configuración de impresora antes de preparar el reporte.
+            imprimirFactura = ImprimirFactura.obtenerImpresora(context);
             imprimirFactura.prepararImpresionRcc(user, item);
             ejecutarImpresion();
 
@@ -166,19 +170,31 @@ public class ItemSoatcRccListarAdapter extends BaseAdapter {
     }
 
     private void ejecutarImpresion() {
-        try {
-            imprimirFactura.imprimirFactura2();
-        } catch (NoHayPapelException | ImpresoraErrorException | VoltageBajoException e) {
-            new AlertDialog.Builder(context)
-                    .setTitle("Impresión")
-                    .setMessage(e.getMessage())
-                    .setCancelable(false)
-                    .setPositiveButton("Reintentar", (dialog, which) -> ejecutarImpresion())
-                    .setNegativeButton("Cancelar", null)
-                    .show();
-        } catch (Exception e) {
-            Toast.makeText(context, "Error inesperado al imprimir.", Toast.LENGTH_SHORT).show();
-        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    imprimirFactura.imprimirFactura2();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    final String mensaje = e.getMessage() != null && !e.getMessage().trim().isEmpty()
+                            ? e.getMessage()
+                            : "Error inesperado al imprimir.";
+                    new Handler(Looper.getMainLooper()).post(new Runnable() {
+                        @Override
+                        public void run() {
+                            new AlertDialog.Builder(context)
+                                    .setTitle("Impresión")
+                                    .setMessage(mensaje)
+                                    .setCancelable(false)
+                                    .setPositiveButton("Reintentar", (dialog, which) -> ejecutarImpresion())
+                                    .setNegativeButton("Cancelar", null)
+                                    .show();
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     private void solicitarReversion(ListarRccResponse item) {

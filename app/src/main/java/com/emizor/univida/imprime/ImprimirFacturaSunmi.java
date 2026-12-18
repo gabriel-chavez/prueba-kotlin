@@ -297,146 +297,22 @@ public class ImprimirFacturaSunmi extends ImprimirFactura{
 
     }
 
+    @Override
     public void prepararImpresionRcv(User user, EfectivizarRcvUnivida efectivizarRcvUnivida, String secuencial, RcvListarVentaRespUnivida rcvListarVentaRespUnivida) {
-
-        LogUtils.i(TAG, "PREPARAMOS FACTURA");
-
-        if (pImp != null){
-            pImp.clear();
-        }
-
-        Date dateRcv = null;
-        SimpleDateFormat simpleDateFormatr = new SimpleDateFormat("dd/MM/yyyy");
-        SimpleDateFormat simpleDateFormatRcv = new SimpleDateFormat("yyyy-MM-dd");
-        try{
-            dateRcv = simpleDateFormatRcv.parse(efectivizarRcvUnivida.getVentaFecha());
-        }catch (Exception ex){
-            ex.printStackTrace();
-        }
-
-
-        pImp = new Vector<>();
-
-        pImp.add(3);
-        pImp.add(linea);
-        pImp.add(-2);
-        pImp.add(("REPORTE CIERRE DE VENTAS"));
-        pImp.add(3);
-        pImp.add(linea);
-        //pImp.add(101);
-        pImp.add("CÓDIGO RCV          : " + Double.valueOf(secuencial).intValue());
-        //pImp.add(101);
-        if (dateRcv != null) {
-            pImp.add("FECHA               : " + simpleDateFormatr.format(dateRcv));
-        }else{
-            pImp.add("FECHA               : " + efectivizarRcvUnivida.getVentaFecha());
-        }
-        pImp.add("IMPORTE             : " + efectivizarRcvUnivida.getRcvImporte());
-        pImp.add("CANTIDAD VALIDOS    : " + rcvListarVentaRespUnivida.getDatos().getCantidadValidos());
-        pImp.add("CANTIDAD REVERTIDOS : " + rcvListarVentaRespUnivida.getDatos().getCantidadRevertidos());
-        pImp.add("CANTIDAD ANULADOS   : " + rcvListarVentaRespUnivida.getDatos().getCantidadAnulados());
-        pImp.add("CANTIDAD TOTAL      : " + efectivizarRcvUnivida.getRcvCantidad());
-        pImp.add(3);
-        pImp.add(linea);
-        pImp.add("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-        pImp.add("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-        pImp.add("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        pImp.addAll(formatearLineaCadena2("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date())));
-        pImp.add(3);
-        pImp.add(linea);
-
+        // Se usa la misma plantilla de 56 mm que en PAX y Bluetooth.
+        super.prepararImpresionRcv(user, efectivizarRcvUnivida, secuencial, rcvListarVentaRespUnivida);
     }
 
+    @Override
     public void prepararImpresionRcv(User user, ObtenerRcvRespUnivida obtenerRcvRespUnivida) {
-
-        LogUtils.i(TAG, "PREPARAMOS RCV REPORTE");
-
-        if (pImp != null){
-            pImp.clear();
-        }
-
-        if (obtenerRcvRespUnivida != null){
-            DatosRcvResp datosRcvResp = obtenerRcvRespUnivida.getDatos();
-
-            if (datosRcvResp != null){
-                pImp = new Vector<>();
-
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add(-2);
-                pImp.add(("REPORTE CIERRE DE VENTAS"));
-                pImp.add(3);
-                pImp.add(linea);
-                //pImp.add(101);
-                pImp.add("CÓDIGO RCV          : " + datosRcvResp.getRcvSecuencial());
-                //pImp.add(101);
-                pImp.add("FECHA               : " + datosRcvResp.getRcvFormularioFecha());
-                pImp.add("IMPORTE             : " + datosRcvResp.getRcvFormularioImporte());
-                pImp.add("CANTIDAD VALIDOS    : " + datosRcvResp.getRcvCantidadValidos());
-                pImp.add("CANTIDAD REVERTIDOS : " + datosRcvResp.getRcvCantidadRevertidos());
-                pImp.add("CANTIDAD ANULADOS   : " + datosRcvResp.getRcvCantidadAnulados());
-                pImp.add("CANTIDAD TOTAL      : " + datosRcvResp.getRcvCantidad());
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-                pImp.add("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-                pImp.add("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-                SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-                pImp.addAll(formatearLineaCadena2("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date())));
-                pImp.add(3);
-                pImp.add(linea);
-            }
-
-
-        }
-
-
+        // Se usa la misma plantilla de 56 mm que en PAX y Bluetooth.
+        super.prepararImpresionRcv(user, obtenerRcvRespUnivida);
     }
+
+    @Override
     public void prepararImpresionRcc(User user, ListarRccResponse rccResponse) {
-
-        LogUtils.i(TAG, "PREPARAMOS RCV REPORTE");
-
-        if (pImp != null){
-            pImp.clear();
-        }
-
-        if (rccResponse != null){
-
-
-
-                pImp = new Vector<>();
-
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add(-2);
-                pImp.add(("REPORTE CIERRE DE COBROS"));
-                pImp.add(3);
-                pImp.add(linea);
-                //pImp.add(101);
-                pImp.add("NÚMERO RCC          : " + rccResponse.RepCieCobFormularioNumero);
-                //pImp.add(101);
-                pImp.add("FECHA               : " + rccResponse.RepCieCobComprobanteFechaFormato);
-                pImp.add("IMPORTE             : " + rccResponse.RepCieCobFormularioImporte);
-                pImp.add("CANTIDAD VALIDOS    : " + rccResponse.RepCieCobCantidadComprobanteValidos);
-                pImp.add("CANTIDAD REVERTIDOS : " + rccResponse.RepCieCobCantidadComprobanteRevertidos);
-                pImp.add("CANTIDAD ANULADOS   : " + rccResponse.RepCieCobCantidadComprobanteAnulados);
-                pImp.add("CANTIDAD TOTAL      : " + rccResponse.RepCieCobCantidadComprobante);
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-                pImp.add("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-                pImp.add("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-                SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-                pImp.addAll(formatearLineaCadena2("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date())));
-                pImp.add(3);
-                pImp.add(linea);
-            }
-
-
-
-
-
+        // Se usa la misma plantilla de 56 mm que en PAX y Bluetooth.
+        super.prepararImpresionRcc(user, rccResponse);
     }
 
     public void prepararImpresionFactura(User user, EfectivizarRespUnivida efectivizarRespUnivida) {

@@ -329,6 +329,8 @@ public class EfectivizarRcvActivity extends AppCompatActivity implements Imprimi
 
                                     try {
 
+                                        imprimirFactura = ImprimirFactura.obtenerImpresora(getApplicationContext());
+                                        imprimirFactura.setAvisoListener(EfectivizarRcvActivity.this);
                                         imprimirFactura.prepararImpresionRcv(user, efectivizarRcvUnivida, String.valueOf(respUnivida.getDatos()), rcvListarVentaRespUnivida);
 
                                     }catch (Exception ex){
@@ -349,7 +351,7 @@ public class EfectivizarRcvActivity extends AppCompatActivity implements Imprimi
 
                                                     } catch (ImpresoraErrorException e) {
                                                         e.printStackTrace();
-                                                        mostrarMensaje("Error en la impresora.");
+                                                        mostrarMensaje(e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                                                         mostrarProgressBar(false);
                                                     } catch (NoHayPapelException e) {
                                                         e.printStackTrace();

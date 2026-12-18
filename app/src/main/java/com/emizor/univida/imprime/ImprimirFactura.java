@@ -457,7 +457,13 @@ public class ImprimirFactura {
         notify();
 
     }
-    public void prepararImpresionRcc(User user, ListarRccResponse rccResponse) {}
+    public void prepararImpresionRcc(User user, ListarRccResponse rccResponse) {
+        if (pImp != null) {
+            pImp.clear();
+        }
+        pImp = new Vector<>();
+        pImp.addAll(PlantillaImpresionSoat56.construirDocumentoRcc(context, user, rccResponse));
+    }
     public void prepararImpresionRcv(User user, EfectivizarRcvUnivida efectivizarRcvUnivida, String secuencial, RcvListarVentaRespUnivida rcvListarVentaRespUnivida) {
         prepararImpresionRcvNormal(user,efectivizarRcvUnivida, secuencial, rcvListarVentaRespUnivida);
 //        LogUtils.i(TAG, "PREPARAMOS FACTURA");
@@ -510,84 +516,12 @@ public class ImprimirFactura {
     }
 
     public void prepararImpresionRcvNormal(User user, EfectivizarRcvUnivida efectivizarRcvUnivida, String secuencial, RcvListarVentaRespUnivida rcvListarVentaRespUnivida) {
-
-        LogUtils.i(TAG, "PREPARAMOS FACTURA");
-
-        if (pImp != null){
+        if (pImp != null) {
             pImp.clear();
         }
-
-        Date dateRcv = null;
-        SimpleDateFormat simpleDateFormatr = new SimpleDateFormat("dd/MM/yyyy");
-        SimpleDateFormat simpleDateFormatRcv = new SimpleDateFormat("yyyy-MM-dd");
-        try{
-            dateRcv = simpleDateFormatRcv.parse(efectivizarRcvUnivida.getVentaFecha());
-        }catch (Exception ex){
-            ex.printStackTrace();
-        }
-
-
         pImp = new Vector<>();
-
-        pImp.add(3);
-        pImp.add(linea);
-        pImp.add(110);
-        pImp.add(formatearCentradoCadenaPequeniaDoblePax("REPORTE CIERRE DE VENTAS"));
-        pImp.add(3);
-        pImp.add(linea);
-        pImp.add(110);
-        pImp.add("CÓDIGO RCV         : " + Double.valueOf(secuencial).intValue());
-        pImp.add(110);
-        if (dateRcv != null) {
-            pImp.add("FECHA               : " + simpleDateFormatr.format(dateRcv));
-        }else{
-            pImp.add("FECHA               : " + efectivizarRcvUnivida.getVentaFecha());
-        }
-        pImp.add(110);
-        pImp.add("IMPORTE             : " + efectivizarRcvUnivida.getRcvImporte());
-        pImp.add(110);
-        pImp.add("CANTIDAD VALIDOS    : " + rcvListarVentaRespUnivida.getDatos().getCantidadValidos());
-        pImp.add(110);
-        pImp.add("CANTIDAD REVERTIDOS : " + rcvListarVentaRespUnivida.getDatos().getCantidadRevertidos());
-        pImp.add(110);
-        pImp.add("CANTIDAD ANULADOS   : " + rcvListarVentaRespUnivida.getDatos().getCantidadAnulados());
-        pImp.add(110);
-        pImp.add("CANTIDAD TOTAL      : " + efectivizarRcvUnivida.getRcvCantidad());
-        pImp.add(3);
-        pImp.add(linea);
-//        pImp.add(110);
-//        pImp.add("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-//        pImp.add(110);
-//        pImp.add("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-//        pImp.add(110);
-//        pImp.add("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-
-        List<String> listaSucursal = formatearLineaCadena2("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-        for(String strSucu : listaSucursal) {
-            pImp.add(110);
-            pImp.add(strSucu);
-        }
-        List<String> listaUsuario = formatearLineaCadena2("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-        for(String strUser : listaUsuario) {
-            pImp.add(110);
-            pImp.add(strUser);
-        }
-        List<String> listaCargo = formatearLineaCadena2("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-        for(String strCargo : listaCargo) {
-            pImp.add(110);
-            pImp.add(strCargo);
-        }
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        List<String> listaFecha = formatearLineaCadena2("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date()));
-        for(String strFecha : listaFecha) {
-            pImp.add(110);
-            pImp.add(strFecha);
-        }
-//        pImp.add(110);
-//        pImp.add("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date()));
-        pImp.add(3);
-        pImp.add(linea);
-
+        pImp.addAll(PlantillaImpresionSoat56.construirDocumentoRcv(
+                context, user, efectivizarRcvUnivida, secuencial, rcvListarVentaRespUnivida));
     }
 
     public void prepararImpresionRcv(User user, ObtenerRcvRespUnivida obtenerRcvRespUnivida) {
@@ -637,74 +571,11 @@ public class ImprimirFactura {
     }
 
     public void prepararImpresionRcvNormal(User user, ObtenerRcvRespUnivida obtenerRcvRespUnivida) {
-
-        LogUtils.i(TAG, "PREPARAMOS RCV REPORTE");
-
-        if (pImp != null){
+        if (pImp != null) {
             pImp.clear();
         }
-
-        if (obtenerRcvRespUnivida != null){
-            DatosRcvResp datosRcvResp = obtenerRcvRespUnivida.getDatos();
-
-            if (datosRcvResp != null){
-                pImp = new Vector<>();
-
-                String linea = lineaPaxNormal;
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add(110);
-                pImp.add(formatearCentradoCadenaPequeniaDoblePax("REPORTE CIERRE DE VENTAS"));
-                pImp.add(3);
-                pImp.add(linea);
-                pImp.add(110);
-                pImp.add("CÓDIGO RCV         : " + datosRcvResp.getRcvSecuencial());
-                pImp.add(110);
-                pImp.add("FECHA               : " + datosRcvResp.getRcvFormularioFecha());
-                pImp.add(110);
-                pImp.add("IMPORTE             : " + datosRcvResp.getRcvFormularioImporte());
-                pImp.add(110);
-                pImp.add("CANTIDAD VALIDOS    : " + datosRcvResp.getRcvCantidadValidos());
-                pImp.add(110);
-                pImp.add("CANTIDAD REVERTIDOS : " + datosRcvResp.getRcvCantidadRevertidos());
-                pImp.add(110);
-                pImp.add("CANTIDAD ANULADOS   : " + datosRcvResp.getRcvCantidadAnulados());
-                pImp.add(110);
-                pImp.add("CANTIDAD TOTAL      : " + datosRcvResp.getRcvCantidad());
-                pImp.add(3);
-                pImp.add(linea);
-                List<String> listaSucursal = formatearLineaCadena2("SUCURSAL : " + user.getDatosUsuario().getSucursalNombre());
-                for(String strSucu : listaSucursal) {
-                    pImp.add(110);
-                    pImp.add(strSucu);
-                }
-                List<String> listaUsuario = formatearLineaCadena2("USUARIO  : " + user.getDatosUsuario().getEmpleadoNombreCompleto());
-                for(String strUser : listaUsuario) {
-                    pImp.add(110);
-                    pImp.add(strUser);
-                }
-                List<String> listaCargo = formatearLineaCadena2("CARGO    : " + user.getDatosUsuario().getEmpleadoCargo());
-                for(String strCargo : listaCargo) {
-                    pImp.add(110);
-                    pImp.add(strCargo);
-                }
-                pImp.add(110);
-                SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-                List<String> listaFecha = formatearLineaCadena2("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date()));
-                for(String strFecha : listaFecha) {
-                    pImp.add(110);
-                    pImp.add(strFecha);
-                }
-//                pImp.add(110);
-//                pImp.add("FECHA IMPRESIÓN : " + simpleDateFormat.format(new Date()));
-                pImp.add(3);
-                pImp.add(linea);
-            }
-
-
-        }
-
-
+        pImp = new Vector<>();
+        pImp.addAll(PlantillaImpresionSoat56.construirDocumentoRcv(context, user, obtenerRcvRespUnivida));
     }
     public void prepararImpresionFacturaCompleto(User user, EfectivizarRespUnivida efectivizarRespUnivida) {
         prepararImpresionSoat56(efectivizarRespUnivida);

@@ -643,7 +643,8 @@ public class ListaRcvFragment extends Fragment {
 
                                                         } catch (ImpresoraErrorException e) {
                                                             e.printStackTrace();
-                                                            mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE, "Error en la impresora.");
+                                                            mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_MENSAJE,
+                                                                    e.getMessage() != null ? e.getMessage() : "Error en la impresora.");
                                                             mListener.onAccionFragment(null, OnFragmentInteractionListener4.ACCION_PROGRESS, Boolean.FALSE);
                                                         } catch (NoHayPapelException e) {
                                                             e.printStackTrace();

@@ -8,6 +8,8 @@ import android.util.Log;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -45,43 +47,158 @@ public class EscPosBluetooth {
         if (adaptador == null) {
             throw new IOException("El dispositivo no tiene Bluetooth.");
         }
-        if (!adaptador.isEnabled()) {
+
+        boolean habilitado;
+        try {
+            habilitado = adaptador.isEnabled();
+        } catch (SecurityException ex) {
+            throw errorPermiso(ex);
+        }
+        if (!habilitado) {
             throw new IOException("El Bluetooth está desactivado.");
         }
         if (mac == null || mac.trim().isEmpty()) {
             throw new IOException("No hay una impresora Bluetooth configurada.");
         }
 
-        adaptador.cancelDiscovery();
-
-        BluetoothDevice dispositivo = adaptador.getRemoteDevice(mac.trim());
-        IOException ultimoError = null;
-
-        try {
-            socket = dispositivo.createRfcommSocketToServiceRecord(SPP_UUID);
-            socket.connect();
-        } catch (IOException ex) {
-            ultimoError = ex;
-            cerrarSilencioso();
+        String direccion = mac.trim().toUpperCase(Locale.US);
+        if (!BluetoothAdapter.checkBluetoothAddress(direccion)) {
+            throw new IOException("La dirección Bluetooth configurada no es válida: " + mac);
         }
 
-        if (socket == null || !socket.isConnected()) {
+        // Igual que el SDK de HPRT: cancelar el descubrimiento y esperar a que
+        // realmente termine antes de abrir el socket RFCOMM.
+        esperarFinDescubrimiento(adaptador);
+
+        BluetoothDevice dispositivo;
+        try {
+            dispositivo = adaptador.getRemoteDevice(direccion);
+        } catch (IllegalArgumentException ex) {
+            throw new IOException("La dirección Bluetooth configurada no es válida: " + mac, ex);
+        } catch (SecurityException ex) {
+            throw errorPermiso(ex);
+        }
+
+        IOException ultimoError = null;
+
+        // 1) SPP seguro por UUID.
+        try {
+            intentarConectar(dispositivo.createRfcommSocketToServiceRecord(SPP_UUID));
+            return;
+        } catch (SecurityException ex) {
+            throw errorPermiso(ex);
+        } catch (IOException ex) {
+            ultimoError = ex;
+            Log.w(TAG, "Fallo SPP seguro: " + ex.getMessage());
+        }
+
+        // 2) SPP inseguro por UUID.
+        try {
+            intentarConectar(dispositivo.createInsecureRfcommSocketToServiceRecord(SPP_UUID));
+            return;
+        } catch (SecurityException ex) {
+            throw errorPermiso(ex);
+        } catch (IOException ex) {
+            ultimoError = ex;
+            Log.w(TAG, "Fallo SPP inseguro: " + ex.getMessage());
+        }
+
+        // 3) Fallback del SDK de HPRT: abrir directamente el canal RFCOMM 1.
+        //    Algunos equipos Android fallan en la búsqueda SDP del UUID aunque la
+        //    impresora esté emparejada y encendida.
+        BluetoothSocket socketCanal = crearSocketPorCanal(dispositivo, "createRfcommSocket");
+        if (socketCanal != null) {
             try {
-                socket = dispositivo.createInsecureRfcommSocketToServiceRecord(SPP_UUID);
-                socket.connect();
+                intentarConectar(socketCanal);
+                return;
+            } catch (SecurityException ex) {
+                throw errorPermiso(ex);
             } catch (IOException ex) {
                 ultimoError = ex;
-                cerrarSilencioso();
+                Log.w(TAG, "Fallo canal RFCOMM seguro 1: " + ex.getMessage());
             }
         }
 
-        if (socket == null || !socket.isConnected()) {
-            throw new IOException("No se pudo conectar con la impresora " + mac
-                    + ". Verifique que esté encendida y emparejada.", ultimoError);
+        // 4) Canal RFCOMM 1 inseguro, si el fabricante expone el método.
+        socketCanal = crearSocketPorCanal(dispositivo, "createInsecureRfcommSocket");
+        if (socketCanal != null) {
+            try {
+                intentarConectar(socketCanal);
+                return;
+            } catch (SecurityException ex) {
+                throw errorPermiso(ex);
+            } catch (IOException ex) {
+                ultimoError = ex;
+                Log.w(TAG, "Fallo canal RFCOMM inseguro 1: " + ex.getMessage());
+            }
         }
 
-        salida = socket.getOutputStream();
-        Log.i(TAG, "Conectado a " + mac);
+        String detalle = ultimoError != null && ultimoError.getMessage() != null
+                ? " (" + ultimoError.getMessage() + ")"
+                : "";
+        throw new IOException("No se pudo conectar con la impresora " + mac
+                + ". Verifique que esté encendida y emparejada." + detalle, ultimoError);
+    }
+
+    private void esperarFinDescubrimiento(BluetoothAdapter adaptador) throws IOException {
+        try {
+            adaptador.cancelDiscovery();
+            int esperas = 0;
+            while (adaptador.isDiscovering() && esperas < 10) {
+                Thread.sleep(300);
+                adaptador.cancelDiscovery();
+                esperas++;
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Conexión Bluetooth interrumpida.", ex);
+        } catch (SecurityException ex) {
+            throw errorPermiso(ex);
+        }
+    }
+
+    private void intentarConectar(BluetoothSocket candidato) throws IOException {
+        if (candidato == null) {
+            throw new IOException("No se pudo crear el socket Bluetooth.");
+        }
+        try {
+            candidato.connect();
+            OutputStream flujo = candidato.getOutputStream();
+            socket = candidato;
+            salida = flujo;
+            Log.i(TAG, "Conectado a " + mac);
+        } catch (IOException ex) {
+            cerrarCandidato(candidato);
+            throw ex;
+        } catch (RuntimeException ex) {
+            cerrarCandidato(candidato);
+            throw new IOException("No se pudo conectar con la impresora: " + ex.getMessage(), ex);
+        }
+    }
+
+    private BluetoothSocket crearSocketPorCanal(BluetoothDevice dispositivo, String nombreMetodo) {
+        try {
+            Method metodo = dispositivo.getClass().getMethod(nombreMetodo, int.class);
+            Object resultado = metodo.invoke(dispositivo, 1);
+            return resultado instanceof BluetoothSocket ? (BluetoothSocket) resultado : null;
+        } catch (Exception ex) {
+            Log.w(TAG, "Método " + nombreMetodo + " no disponible: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    private void cerrarCandidato(BluetoothSocket candidato) {
+        if (candidato != null) {
+            try {
+                candidato.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private IOException errorPermiso(SecurityException ex) {
+        return new IOException("La aplicación no tiene permiso para usar Bluetooth. "
+                + "Actívelo en Ajustes de la aplicación.", ex);
     }
 
     public boolean estaConectada() {

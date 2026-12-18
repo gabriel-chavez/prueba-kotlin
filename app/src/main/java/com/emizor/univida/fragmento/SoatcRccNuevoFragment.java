@@ -319,6 +319,8 @@ public class SoatcRccNuevoFragment extends Fragment {
                 return;
             }
 
+            // Releer la configuración de impresora antes de preparar el reporte.
+            imprimirFactura = ImprimirFactura.obtenerImpresora(getContext());
             imprimirFactura.prepararImpresionRcc(user, rccResponse);
             ejecutarImpresion();
 
@@ -329,19 +331,36 @@ public class SoatcRccNuevoFragment extends Fragment {
     }
 
     private void ejecutarImpresion() {
-        try {
-            imprimirFactura.imprimirFactura2();
-        } catch (NoHayPapelException | ImpresoraErrorException | VoltageBajoException e) {
-            new AlertDialog.Builder(getContext())
-                    .setTitle("Impresión")
-                    .setMessage(e.getMessage())
-                    .setCancelable(false)
-                    .setPositiveButton("Reintentar", (dialog, which) -> ejecutarImpresion())
-                    .setNegativeButton("Cancelar", null)
-                    .show();
-        } catch (Exception e) {
-            Toast.makeText(getContext(), "Error inesperado al imprimir", Toast.LENGTH_SHORT).show();
-        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    imprimirFactura.imprimirFactura2();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    final String mensaje = e.getMessage() != null && !e.getMessage().trim().isEmpty()
+                            ? e.getMessage()
+                            : "Error inesperado al imprimir";
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (getActivity() == null || getActivity().isFinishing()) {
+                                    return;
+                                }
+                                new AlertDialog.Builder(getContext())
+                                        .setTitle("Impresión")
+                                        .setMessage(mensaje)
+                                        .setCancelable(false)
+                                        .setPositiveButton("Reintentar", (dialog, which) -> ejecutarImpresion())
+                                        .setNegativeButton("Cancelar", null)
+                                        .show();
+                            }
+                        });
+                    }
+                }
+            }
+        }).start();
     }
 
     private boolean validarFormulario() {

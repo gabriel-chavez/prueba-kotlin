@@ -557,7 +557,7 @@ public class EfectivizarVentaActivity extends RootActivity implements DialogoEmi
             }
 
             if (strTelefono.length() > 0) {
-                if (!(strTelefono.startsWith("7") || strTelefono.startsWith("6"))) {
+                if (!(strTelefono.startsWith("7") || strTelefono.startsWith("6") || strTelefono.startsWith("5"))) {
                     vistaForm = etTelefonoClienteEfectivizar;
                     estado = true;
                     etTelefonoClienteEfectivizar.setError("Teléfono incorrecto.");

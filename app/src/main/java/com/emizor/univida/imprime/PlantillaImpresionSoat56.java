@@ -9,7 +9,15 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 import com.emizor.univida.R;
+import com.emizor.univida.modelo.dominio.univida.reporte_cierre_caja.DatosRcvResp;
+import com.emizor.univida.modelo.dominio.univida.reporte_cierre_caja.EfectivizarRcvUnivida;
+import com.emizor.univida.modelo.dominio.univida.reporte_cierre_caja.ObtenerRcvRespUnivida;
+import com.emizor.univida.modelo.dominio.univida.reporte_cierre_caja.RcvListarVentaRespUnivida;
+import com.emizor.univida.modelo.dominio.univida.reporte_cierre_caja.RcvVentaDatos;
+import com.emizor.univida.modelo.dominio.univida.seguridad.DatosUsuario;
+import com.emizor.univida.modelo.dominio.univida.seguridad.User;
 import com.emizor.univida.modelo.dominio.univida.soatc.EmiPolizaObtenerResponse;
+import com.emizor.univida.modelo.dominio.univida.soatc.ListarRccResponse;
 import com.emizor.univida.modelo.dominio.univida.ventas.Datos;
 import com.emizor.univida.modelo.dominio.univida.ventas.EfectivizarRespUnivida;
 import com.emizor.univida.modelo.dominio.univida.ventas.FacturaMaestro;
@@ -19,8 +27,10 @@ import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -129,6 +139,127 @@ public final class PlantillaImpresionSoat56 {
         documento.addAll(seccionComprobanteSoatc(context, respuesta, gestion));
 
         return documento;
+    }
+
+    /**
+     * Documento del reporte de cierre de ventas (RCV) generado al efectivizar.
+     */
+    public static Vector<Object> construirDocumentoRcv(Context context,
+                                                       User user,
+                                                       EfectivizarRcvUnivida efectivizarRcvUnivida,
+                                                       String secuencial,
+                                                       RcvListarVentaRespUnivida rcvListarVentaRespUnivida) {
+        if (efectivizarRcvUnivida == null
+                || rcvListarVentaRespUnivida == null
+                || rcvListarVentaRespUnivida.getDatos() == null) {
+            throw new IllegalArgumentException("Los datos del RCV están vacíos.");
+        }
+
+        RcvVentaDatos datos = rcvListarVentaRespUnivida.getDatos();
+        Lienzo lienzo = new Lienzo(context);
+
+        encabezadoReporte(lienzo, "REPORTE CIERRE DE VENTAS");
+        lienzo.campo("CÓDIGO RCV", codigoRcv(secuencial));
+        lienzo.campo("FECHA", fechaReporte(efectivizarRcvUnivida.getVentaFecha()));
+        lienzo.campo("IMPORTE", formatoImporte(efectivizarRcvUnivida.getRcvImporte()));
+        lienzo.campo("CANTIDAD VALIDOS", entero(datos.getCantidadValidos()));
+        lienzo.campo("CANTIDAD REVERTIDOS", entero(datos.getCantidadRevertidos()));
+        lienzo.campo("CANTIDAD ANULADOS", entero(datos.getCantidadAnulados()));
+        lienzo.campo("CANTIDAD TOTAL", entero(efectivizarRcvUnivida.getRcvCantidad()));
+        pieReporte(lienzo, user, "", null);
+
+        Vector<Object> documento = new Vector<>();
+        documento.addAll(lienzo.render());
+        return documento;
+    }
+
+    /**
+     * Documento del reporte de cierre de ventas (RCV) obtenido desde la lista de reimpresión.
+     */
+    public static Vector<Object> construirDocumentoRcv(Context context,
+                                                       User user,
+                                                       ObtenerRcvRespUnivida obtenerRcvRespUnivida) {
+        if (obtenerRcvRespUnivida == null || obtenerRcvRespUnivida.getDatos() == null) {
+            throw new IllegalArgumentException("Los datos del RCV están vacíos.");
+        }
+
+        DatosRcvResp datos = obtenerRcvRespUnivida.getDatos();
+        Lienzo lienzo = new Lienzo(context);
+
+        encabezadoReporte(lienzo, "REPORTE CIERRE DE VENTAS");
+        lienzo.campo("CÓDIGO RCV", entero(datos.getRcvSecuencial()));
+        lienzo.campo("FECHA", fechaReporte(datos.getRcvFormularioFecha()));
+        lienzo.campo("IMPORTE", formatoImporte(datos.getRcvFormularioImporte()));
+        lienzo.campo("CANTIDAD VALIDOS", entero(datos.getRcvCantidadValidos()));
+        lienzo.campo("CANTIDAD REVERTIDOS", entero(datos.getRcvCantidadRevertidos()));
+        lienzo.campo("CANTIDAD ANULADOS", entero(datos.getRcvCantidadAnulados()));
+        lienzo.campo("CANTIDAD TOTAL", entero(datos.getRcvCantidad()));
+        pieReporte(lienzo, user, "", null);
+
+        Vector<Object> documento = new Vector<>();
+        documento.addAll(lienzo.render());
+        return documento;
+    }
+
+    /**
+     * Documento del reporte de cierre de cobros (RCC), usado tanto en la generación
+     * como en la reimpresión.
+     */
+    public static Vector<Object> construirDocumentoRcc(Context context,
+                                                       User user,
+                                                       ListarRccResponse rccResponse) {
+        if (rccResponse == null) {
+            throw new IllegalArgumentException("Los datos del RCC están vacíos.");
+        }
+
+        Lienzo lienzo = new Lienzo(context);
+
+        encabezadoReporte(lienzo, "REPORTE CIERRE DE COBROS");
+        lienzo.campo("NÚMERO RCC", entero(rccResponse.RepCieCobFormularioNumero));
+        lienzo.campo("FECHA", fechaReporte(primerTexto(rccResponse.RepCieCobComprobanteFechaFormato,
+                rccResponse.RepCieCobTDatosGenericosFechaFormato)));
+        lienzo.campo("IMPORTE", formatoImporte(rccResponse.RepCieCobFormularioImporte));
+        lienzo.campo("CANTIDAD VALIDOS", entero(rccResponse.RepCieCobCantidadComprobanteValidos));
+        lienzo.campo("CANTIDAD REVERTIDOS", entero(rccResponse.RepCieCobCantidadComprobanteRevertidos));
+        lienzo.campo("CANTIDAD ANULADOS", entero(rccResponse.RepCieCobCantidadComprobanteAnulados));
+        lienzo.campo("CANTIDAD TOTAL", entero(rccResponse.RepCieCobCantidadComprobante));
+        pieReporte(lienzo, user,
+                rccResponse.RepCieCobTSucursalNombre,
+                primerTexto(rccResponse.RepCieCobEmpleadoNombreCompleto, rccResponse.RepCieCobUsuario));
+
+        Vector<Object> documento = new Vector<>();
+        documento.addAll(lienzo.render());
+        return documento;
+    }
+
+    private static void encabezadoReporte(Lienzo lienzo, String titulo) {
+        lienzo.separador();
+        lienzo.espacio(2);
+        lienzo.texto(titulo, TAM_TITULO, true, CENTRO, 3);
+        lienzo.separador();
+        lienzo.espacio(2);
+    }
+
+    private static void pieReporte(Lienzo lienzo,
+                                   User user,
+                                   String sucursalRespaldo,
+                                   String usuarioRespaldo) {
+        DatosUsuario datosUsuario = user != null ? user.getDatosUsuario() : null;
+        String sucursal = datosUsuario != null ? datosUsuario.getSucursalNombre() : null;
+        String usuario = datosUsuario != null ? datosUsuario.getEmpleadoNombreCompleto() : null;
+        String cargo = datosUsuario != null ? datosUsuario.getEmpleadoCargo() : null;
+
+        lienzo.espacio(2);
+        lienzo.separador();
+        lienzo.espacio(1);
+        lienzo.campo("SUCURSAL", primerTexto(sucursal, sucursalRespaldo));
+        lienzo.campo("USUARIO", primerTexto(usuario, usuarioRespaldo));
+        lienzo.campo("CARGO", cargo);
+        SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US);
+        lienzo.campo("FECHA IMPRESIÓN", formato.format(new Date()));
+        lienzo.espacio(1);
+        lienzo.separador();
+        lienzo.espacio(2);
     }
 
     private static List<Bitmap> seccionNotaFiscal(Context context,
@@ -331,6 +462,36 @@ public final class PlantillaImpresionSoat56 {
         return vacio(formateado) ? safe(respaldo) : formateado;
     }
 
+    private static String codigoRcv(String secuencial) {
+        if (vacio(secuencial)) {
+            return "";
+        }
+        try {
+            return String.valueOf((long) Double.parseDouble(secuencial.trim()));
+        } catch (NumberFormatException ex) {
+            return secuencial.trim();
+        }
+    }
+
+    private static String fechaReporte(String valor) {
+        if (vacio(valor)) {
+            return "";
+        }
+        String fecha = valor.trim().replace('-', '/');
+        String[] partes = fecha.split("/");
+        if (partes.length == 3 && partes[0].length() == 4) {
+            return partes[2] + "/" + partes[1] + "/" + partes[0];
+        }
+        return fecha;
+    }
+
+    private static String formatoImporte(Number valor) {
+        if (valor == null) {
+            return "";
+        }
+        return String.format(Locale.US, "%.2f", valor.doubleValue());
+    }
+
     private static String safe(String valor) {
         return valor == null ? "" : valor;
     }
@@ -370,6 +531,20 @@ public final class PlantillaImpresionSoat56 {
 
         void espacio(float cantidad) {
             alto += cantidad;
+            marcarCorteSeguro();
+        }
+
+        void separador() {
+            Bitmap linea = Bitmap.createBitmap(ANCHO_UTIL, 2, Bitmap.Config.ARGB_8888);
+            linea.eraseColor(Color.BLACK);
+
+            Op op = new Op();
+            op.imagen = linea;
+            op.x = MARGEN;
+            op.y = alto;
+
+            operaciones.add(op);
+            alto += 4;
             marcarCorteSeguro();
         }
 
